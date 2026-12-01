@@ -1,0 +1,173 @@
+<title>Tax Skyline</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@600;800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a policy desk's working model, dense and exact
+   IDEA the marginal-rate "skyline" economists draw across the income scale, cliffs and all
+   PICTURE large stepped chart of effective marginal tax rates, reform as a solid vermilion mass, current system as a black line
+   COLOUR white / near-black ink, vermilion #ff4a1c for the reform, deep green for gains
+   TYPE Sofia Sans Condensed 800 display + Instrument Sans text
+   LAYOUT laptop: levers column left, results right (headline, figures, skyline); phone: title, figures, skyline, levers, sticky result bar */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#151010,#f4ece8);--mut:light-dark(#645c58,#aa9e98);--line:light-dark(#e7e2df,#2f2623);--soft:light-dark(#f7f4f2,#1b1411);--acc:light-dark(#ff4a1c,#ff6a3d);--acct:light-dark(#c9360c,#ff8a63);--pos:light-dark(#11705a,#4cc3a0);--cur:light-dark(#151010,#f4ece8)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{max-width:1360px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{padding-block:28px 18px;border-bottom:3px solid var(--ink)}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 32px}
+h1{font:800 clamp(40px,5.4vw,60px)/1 "Sofia Sans Condensed",sans-serif;letter-spacing:-.02em;margin:0}
+.sub{color:var(--mut);margin:6px 0 0;max-width:62ch}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets button,.seg button{font:600 14px "Instrument Sans",sans-serif;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:38px}
+.presets button:hover,.seg button:hover{background:var(--soft)}
+.presets button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.grid{display:grid;grid-template-columns:330px minmax(0,1fr);grid-template-areas:"ctl kpi" "ctl sky" "ctl rest";gap:0 40px;padding-block:24px 60px}
+.kpiA{grid-area:kpi}.skyA{grid-area:sky}.ctlA{grid-area:ctl}.restA{grid-area:rest}
+.ctlA{align-self:start;position:sticky;top:env(safe-area-inset-top,0px);max-height:100vh;overflow-y:auto;padding:4px 14px 24px 0;border-right:1px solid var(--line);scrollbar-width:thin}
+.headline{font:800 clamp(24px,2.6vw,34px)/1.08 "Sofia Sans Condensed",sans-serif;letter-spacing:-.01em;margin:0 0 18px;max-width:34ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:0;border-top:1px solid var(--ink)}
+.kpi{padding:12px 14px 14px 0;border-bottom:1px solid var(--line)}
+.kpi .l{font-size:13px;color:var(--mut)}
+.kpi .v{font:800 clamp(26px,2.6vw,34px)/1.05 "Sofia Sans Condensed",sans-serif;white-space:nowrap;margin-top:4px}
+.kpi .s{font-size:13px;color:var(--mut);margin-top:3px}
+.up{color:var(--pos)}.dn{color:var(--acct)}
+.skyA{margin-top:28px}
+.chead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px;margin-bottom:8px}
+h2{font:800 26px/1.1 "Sofia Sans Condensed",sans-serif;letter-spacing:-.01em;margin:0}
+h3{font:700 15px/1.3 "Instrument Sans",sans-serif;margin:0 0 4px}
+.note{font-size:13px;color:var(--mut)}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mut);align-items:center;flex-wrap:wrap}
+.sw{display:inline-block;width:14px;height:10px;vertical-align:-1px;margin-right:6px}
+.hh{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:6px 0 10px;padding:10px 12px;background:var(--soft);border-radius:6px}
+.hh label{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{padding:5px 11px;min-height:34px;font-size:13px}
+.fig{position:relative;height:clamp(300px,40vh,420px)}
+.fig.sm{height:220px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font:13px "Instrument Sans",sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;padding:8px 10px;border-radius:4px;white-space:nowrap;z-index:2}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;margin-top:36px}
+section.blk{margin-top:40px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-weight:600;color:var(--mut);text-align:right;padding:6px 8px;border-bottom:1px solid var(--ink);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td:first-child{white-space:normal}
+tr.tot td{font-weight:700;border-top:1px solid var(--ink)}
+.rows{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content max-content;gap:6px 12px;align-items:center;font-size:14px}
+.rows .nm{white-space:nowrap}
+.rows .val{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;font-weight:600}
+.rows .pc{font-variant-numeric:tabular-nums;text-align:right;color:var(--mut);white-space:nowrap;min-width:4.5em}
+.bar{position:relative;height:18px}
+.bar::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--ink)}
+.bar i{position:absolute;top:2px;bottom:2px}
+.inc td:nth-child(2),.inc td:nth-child(3){font-weight:600}
+.inc td:last-child{white-space:normal;text-align:left;color:var(--mut);font-size:13px;min-width:16em}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 6px;border-radius:3px;margin-left:6px}
+.tag.b{background:color-mix(in srgb,var(--pos) 16%,transparent);color:var(--pos)}
+.tag.w{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acct)}
+details.g{border-bottom:1px solid var(--line);padding-block:10px}
+details.g>summary{font:800 19px "Sofia Sans Condensed",sans-serif;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+details.g>summary::after{content:"+";color:var(--mut)}
+details.g[open]>summary::after{content:"−"}
+.c{margin-top:12px}
+.c .r{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.c .r b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.c.chg .r span::after,.c.chg .ck span::after{content:" •";color:var(--acc)}
+.c .h{font-size:12.5px;color:var(--mut);margin-top:2px}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:2px 0 0}
+select{width:100%;font:15px "Instrument Sans",sans-serif;padding:7px 8px;border:1.5px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);margin-top:4px}
+.ck{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer}
+.ck input{margin-top:3px;accent-color:var(--acc);width:16px;height:16px}
+.ctlfoot{display:flex;gap:8px;margin-top:16px}
+.ctlfoot button{flex:1;font:600 14px "Instrument Sans",sans-serif;padding:9px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:5px;cursor:pointer}
+.method{columns:2 340px;column-gap:40px;font-size:14px;color:var(--mut)}
+.method p{margin:0 0 10px;break-inside:avoid}
+.method b{color:var(--ink)}
+.mbar{display:none}
+@media(max-width:980px){.grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"kpi" "sky" "ctl" "rest";gap:0}.ctlA{position:static;max-height:none;overflow:visible;border-right:0;padding:16px 0 0;margin-top:28px;border-top:3px solid var(--ink)}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){header{padding-block:18px 14px}table{font-size:13px}th,td{padding:6px 4px}.rows{grid-template-columns:max-content minmax(0,1fr) max-content;font-size:13px}.rows .pc{display:none}.fig{height:300px}.mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--ink);color:var(--bg);justify-content:space-around;gap:8px;font-size:13px;padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px))}.mbar b{font-size:15px;display:block}body{padding-bottom:64px}}
+</style>
+
+<header><div class="wrap top">
+  <div><h1>Tax Skyline</h1><p class="sub">A working model of UK income tax, National Insurance and the cliffs between them. 2026/27 rules, calibrated to OBR-scale receipts.</p></div>
+  <div class="presets" id="presets" role="group" aria-label="Preset reforms"></div>
+</div></header>
+
+<div class="wrap grid">
+  <div class="kpiA">
+    <p class="headline" id="headline"></p>
+    <div class="kpis" id="kpis"></div>
+  </div>
+
+  <div class="skyA">
+    <div class="chead"><h2>Effective marginal tax rate</h2>
+      <div class="legend"><span><i class="sw" style="background:var(--acc)"></i>Reform</span><span><i class="sw" style="height:2px;background:var(--cur)"></i>Current system</span></div></div>
+    <p class="note" style="margin:0">How much of the next £1 of pay a single-earner household loses to tax, NI, student loan and withdrawn benefits. Cliffs above 100% are flagged with the cash lost.</p>
+    <div class="hh">
+      <div class="seg" id="hRoute"></div>
+      <label>Children <select id="hKids" style="width:auto;margin:0"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+      <label class="ck"><input type="checkbox" id="hCC" checked>Under-5s in funded childcare</label>
+      <label class="ck"><input type="checkbox" id="hSL">Plan 2 student loan</label>
+      <label class="ck"><input type="checkbox" id="hUC">Claims Universal Credit</label>
+    </div>
+    <div class="fig" id="sky"><svg></svg><div class="tip" hidden></div></div>
+  </div>
+
+  <aside class="ctlA" aria-label="Policy levers">
+    <div id="ctl"></div>
+    <div class="ctlfoot"><button id="undo">Undo</button><button id="reset">Reset to 2026/27</button></div>
+  </aside>
+
+  <div class="restA">
+    <div class="two">
+      <div>
+        <div class="chead"><h2>Take-home pay</h2><span class="note">Same household, £0–£200k</span></div>
+        <div class="fig sm" id="net"><svg></svg><div class="tip" hidden></div></div>
+      </div>
+      <div>
+        <div class="chead"><h2>Long-run growth</h2><span class="note">Level of GDP after ~10 years</span></div>
+        <div class="rows" id="growth"></div>
+        <p class="note" id="growthNote"></p>
+      </div>
+    </div>
+
+    <section class="blk">
+      <div class="chead"><h2>Perverse incentives</h2><span class="note">Measured on the rules as set, before behaviour</span></div>
+      <div class="scroll"><table class="inc"><thead><tr><th>Incentive</th><th>Current</th><th>Reform</th><th>Why it matters</th></tr></thead><tbody id="inc"></tbody></table></div>
+    </section>
+
+    <section class="blk">
+      <div class="chead"><h2>Government revenue</h2><span class="note">£bn a year, 2026/27 prices</span></div>
+      <div class="scroll"><table><thead><tr><th>Tax or programme</th><th>Current</th><th>Reform, static</th><th>With behaviour</th><th>Change</th></tr></thead><tbody id="rev"></tbody></table></div>
+    </section>
+
+    <section class="blk">
+      <div class="chead"><h2>Who gains and loses</h2><div class="seg" id="distMode"></div></div>
+      <p class="note" style="margin:0 0 12px">Average change in take-home income per taxpayer, £ a year, before behaviour. Employer NI is left out (it falls mostly on wages over time).</p>
+      <div class="rows" id="dist"></div>
+      <p class="note" id="distNote"></p>
+    </section>
+
+    <section class="blk">
+      <h2 style="margin-bottom:10px">How the model works</h2>
+      <div class="method">
+        <p><b>Population.</b> About 36 million taxpayers on an income grid from £12,570 to a Pareto tail above £1m, shaped on HMRC's Survey of Personal Incomes. Each income point is split into employees, self-employed, owner-directors and pensioners, with shares that change with income.</p>
+        <p><b>Rules.</b> Income tax bands and the allowance taper, employee, Class 4 and employer NI, dividend rates of 10.75/35.75/39.35% (from April 2026), small-profits rate and marginal relief for corporation tax, child benefit clawback, the £100k test for 30 funded hours and Tax-Free Childcare, pension relief and salary sacrifice, Plan 2 repayments and the Universal Credit taper.</p>
+        <p><b>Calibration.</b> Each tax is scaled so the current system matches roughly the OBR's 2026/27 receipts: income tax £335bn, employee and self-employed NI £60bn, employer NI £140bn, dividend tax £18bn, CGT £17bn, corporation tax £95bn, VAT £180bn. Other receipts (£438bn) are held fixed; GDP is about £3.1tn.</p>
+        <p><b>Behaviour.</b> Taxable income responds to the change in each person's net-of-tax rate, using elasticities rising from 0.1 below £50k to 0.5 at the top (HMRC's 45p evaluation found 0.46), higher for directors who can shift income. Earners above £200k also move abroad with an elasticity on their average tax rate. Capital gains realisations respond to the CGT rate.</p>
+        <p><b>Economy.</b> Spending changes use marginal propensities to consume from 0.9 for low incomes to 0.25 at the top. Long-run GDP adds half the real part of the income response, lost output from migration, a cost-of-capital effect from corporation tax (scaled down for full expensing) and an employment effect of employer NI. Year-one demand uses a multiplier of 0.5.</p>
+        <p><b>Limits.</b> This is a stylised model for exploring trade-offs, not a forecast. Representative households replace real ones, couples are treated individually, and figures are rounded estimates. Universal Credit cost uses a rule of thumb of about £0.25bn per point of taper.</p>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="mbar" id="mbar"></div>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
